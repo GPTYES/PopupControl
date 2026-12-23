@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a1526">
+  <title>手机监控 · PopupControl</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+      background: #0a1526;
+      color: #edf5ff;
+      --surface: #101e32;
+      --raised: #152640;
+      --border: #29405d;
+      --text: #edf5ff;
+      --muted: #a7bdd5;
+      --teal: #68e3cb;
+      --teal-ink: #042924;
+      --amber: #ffdb93;
+      --radius: 18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-width: 300px; min-height: 100vh; }
+    button, input { font: inherit; }
+    button {
+      min-height: 44px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--raised); color: var(--text); padding: 9px 14px; cursor: pointer;
+      font-size: .875rem; font-weight: 650;
+    }
+    button:hover { border-color: var(--teal); }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.45rem, 6vw, 2.1rem); letter-spacing: -.02em; line-height: 1.2; }
+    h2 { font-size: 1.05rem; line-height: 1.5; }
+    h3 { font-size: 1rem; line-height: 1.45; }
+    .shell { margin: 0 auto; max-width: 1110px; padding: 20px 16px max(28px, env(safe-area-inset-bottom)); }
+    .pair-shell {
+      min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 72% 12%, #173852, transparent 62%);
+    }
+    .pair-card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .pair-card { padding: 26px; width: min(100%, 420px); box-shadow: 0 24px 90px #0006; }
+    .pair-card h1 { margin-bottom: 10px; }
+    .pair-intro { color: var(--muted); font-size: .9375rem; line-height: 1.65; margin-bottom: 23px; }
+    .pair-card label { display: block; font-weight: 650; font-size: .9375rem; margin-bottom: 7px; }
+    .pair-card input {
+      display: block; width: 100%; min-height: 54px; padding: 10px 12px;
+      border: 1px solid #3b5576; border-radius: 12px; background: #0a1526; color: var(--text);
+      font-size: 1.3rem; letter-spacing: .15em; font-variant-numeric: tabular-nums;
+    }
+    .primary { background: var(--teal); color: var(--teal-ink); border-color: var(--teal); }
+    .pair-card button { width: 100%; margin-top: 14px; }
+    .message { color: var(--amber); padding-top: 12px; line-height: 1.55; font-size: .875rem; }
+    .message:empty { display: none; }
+    .masthead {
+      display: flex; align-items: center; justify-content: space-between; gap: 13px;
+      margin-bottom: 18px;
+    }
+    .brand { color: var(--teal); font-size: .875rem; font-weight: 700; margin-bottom: 4px; }
+    .head-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .head-actions button { padding-inline: 10px; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 13px;
+    }
+    .tabs button { background: transparent; border-color: transparent; }
+    .tabs button[aria-pressed="true"] { background: #163a42; color: var(--teal); border-color: #235850; }
+    .view-notice {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      color: var(--muted); font-size: .875rem; margin: 0 2px 14px; flex-wrap: wrap; min-height: 24px;
+    }
+    .connection-status { display: inline-flex; align-items: center; gap: 7px; color: var(--amber); font-weight: 650; }
+    .connection-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .connection-status.ok { color: var(--teal); }
+    .grid-summary { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+    .metric { min-width: 0; padding: 12px 10px 14px; }
+    .metric span { display: block; color: var(--muted); font-size: .875rem; white-space: nowrap; }
+    .metric strong { display: block; font-size: 1.65rem; margin-top: 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .run-state { padding: 13px 14px; margin-bottom: 13px; }
+    .state-line { padding-top: 7px; display: flex; gap: 7px; flex-wrap: wrap; }
+    .state-item { padding: 5px 8px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); font-size: .875rem; }
+    .state-item.active { border-color: #235850; background: #15393e; color: var(--teal); }
+    .grid-records { display: grid; gap: 11px; }
+    .record-panel { padding: 13px 14px 4px; min-width: 0; }
+    .record-panel h2 { margin-bottom: 4px; }
+    .record-list, .file-list { list-style: none; margin: 0; padding: 0; }
+    .record, .empty { border-top: 1px solid #253b55; padding: 10px 0; }
+    .record { display: grid; gap: 3px; }
+    .record-title { font-weight: 650; overflow-wrap: anywhere; line-height: 1.45; font-size: .9375rem; }
+    .record-meta { color: var(--muted); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .empty { font-size: .875rem; color: var(--muted); }
+    .logs-layout { display: grid; gap: 12px; }
+    .logs-panel, .detail-panel { padding: 14px; min-width: 0; }
+    .logs-panel h2 { margin-bottom: 8px; }
+    .file-list { display: grid; gap: 7px; }
+    .file-button { display: grid; width: 100%; text-align: start; font-weight: 500; line-height: 1.45; }
+    .file-button[aria-pressed="true"] { background: #163a42; border-color: #4ab6a2; }
+    .file-button strong { overflow-wrap: anywhere; }
+    .file-button span { color: var(--muted); font-size: .875rem; }
+    .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .detail-head h2 { overflow-wrap: anywhere; }
+    .detail-head button { flex-shrink: 0; }
+    .detail-list { display: grid; gap: 8px; margin-top: 11px; }
+    .entry { padding: 11px; border: 1px solid #253b55; background: #0d192b; border-radius: 10px; overflow: hidden; }
+    .entry summary { cursor: pointer; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; font-size: .875rem; }
+    .entry pre {
+      margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem;
+      font-family: Consolas, ui-monospace, monospace; color: var(--muted); line-height: 1.55;
+    }
+    @media (min-width: 740px) {
+      .shell { padding: 26px 25px max(32px, env(safe-area-inset-bottom)); }
+      .tabs { max-width: 365px; }
+      .grid-summary, .grid-records { gap: 14px; }
+      .metric { padding: 18px 20px; }
+      .grid-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-records .tcp-panel { grid-column: 1 / -1; }
+      .logs-layout { grid-template-columns: minmax(220px, .7fr) minmax(320px, 1.3fr); align-items: start; }
+    }
+  </style>
+</head>
+<body>
+  <main id="pair-screen" class="shell pair-shell">
+    <section class="pair-card" aria-labelledby="pair-title">
+      <p class="brand">PopupControl</p>
+      <h1 id="pair-title">配对手机</h1>
+      <p class="pair-intro">在 Windows 工具里打开「手机查看」，将显示的 8 位配对码填在这里。</p>
+      <form id="pair-form">
+        <label for="pair-code">配对码</label>
+        <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="8" pattern="[0-9]{8}" aria-describedby="pair-message" required>
+        <button id="pair-button" type="submit" class="primary">连接电脑</button>
+      </form>
+      <p id="pair-message" class="message" aria-live="polite"></p>
+    </section>
+  </main>
+  <main id="dashboard" class="shell" hidden>
+    <header class="masthead">
+      <div>
+        <p class="brand">PopupControl</p>
+        <h1>手机监控</h1>
+      </div>
+      <div class="head-actions">
+        <button id="refresh" type="button">刷新</button>
+        <button id="logout" type="button">退出</button>
+      </div>
+    </header>
+    <nav class="tabs" aria-label="查看内容">
+      <button id="monitor-tab" type="button" aria-pressed="true" aria-controls="monitor-view">实时监控</button>
+      <button id="logs-tab" type="button" aria-pressed="false" aria-controls="logs-view">已保存日志</button>
+    </nav>
+    <div class="view-notice">
+      <span id="link-status" class="connection-status" aria-live="polite">正在连接</span>
+      <span id="updated"></span>
+    </div>
+    <section id="monitor-view" aria-label="实时监控">
+      <div class="grid-summary">
+        <div class="panel metric"><span>弹窗记录</span><strong id="popup-count">—</strong></div>
+        <div class="panel metric"><span>出声记录</span><strong id="audio-count">—</strong></div>
+        <div class="panel metric"><span>联网记录</span><strong id="tcp-count">—</strong></div>
+      </div>
+      <section class="panel run-state">
+        <h2>电脑运行状态</h2>
+        <div class="state-line">
+          <span id="watch-state" class="state-item">窗口监控</span>
+          <span id="guard-state" class="state-item">运行拦截</span>
+          <span id="audio-state" class="state-item">出声追踪</span>
+        </div>
+      </section>
+      <div class="grid-records">
+        <section class="panel record-panel">
+          <h2>近期弹窗</h2>
+          <ul id="popups" class="record-list"></ul>
+        </section>
+        <section class="panel record-panel">
+          <h2>近期出声</h2>
+          <ul id="audio" class="record-list"></ul>
+        </section>
+        <section class="panel record-panel tcp-panel">
+          <h2>近期 TCP 对端</h2>
+          <ul id="connections" class="record-list"></ul>
+        </section>
+      </div>
+    </section>
+    <section id="logs-view" aria-label="已保存日志" hidden>
+      <div class="logs-layout">
+        <section class="panel logs-panel">
+          <h2>data 文件夹</h2>
+          <p id="log-message" class="empty" aria-live="polite"></p>
+          <ul id="log-files" class="file-list"></ul>
+        </section>
+        <section id="log-detail" class="panel detail-panel" hidden>
+          <div class="detail-head">
+            <h2 id="log-title">日志预览</h2>
+            <button id="close-log" type="button">收起</button>
+          </div>
+          <p id="detail-status" class="message" aria-live="polite"></p>
+          <div id="log-entries" class="detail-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+    'use strict';
+
+    const byId = id => document.getElementById(id);
+    const numberFormat = new Intl.NumberFormat('zh-CN');
+    const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+    const state = { paired: false, tab: 'monitor', timer: null, refresh: null, log: null, session: 0, filesKey: null };
+
+    function formatTime(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      return Number.isNaN(date.valueOf()) ? String(value) : dateFormat.format(date);
+    }
+
+    function textNode(tag, value, css) {
+      const element = document.createElement(tag);
+      if (css) element.className = css;
+      element.textContent = value;
+      return element;
+    }
+
+    function joinParts(...parts) {
+      return parts.filter(part => part !== null && part !== '' && part !== undefined).join(' · ');
+    }
+
+    function networkAddress(row) {
+      if (!row.remote_ip) return '';
+      const address = String(row.remote_ip);
+      if (row.remote_port == null) return address;
+      return address.includes(':') ? `[${address}]:${row.remote_port}` : `${address}:${row.remote_port}`;
+    }
+
+    function formatNumber(value) {
+      return Number.isFinite(value) ? numberFormat.format(value) : '—';
+    }
+
+    async function request(path, options = {}) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 7000);
+      try {
+        const response = await fetch(path, {
+          ...options, credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+        });
+        if (!response.ok) throw Object.assign(new Error('请求未完成'), { status: response.status });
+        if (response.status === 204) return {};
+        return await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    function setStatus(label, connected) {
+      const status = byId('link-status');
+      if (status.textContent !== label) status.textContent = label;
+      status.classList.toggle('ok', connected);
+    }
+
+    function setFlag(id, title, active) {
+      const item = byId(id);
+      item.textContent = title + (active ? '已开启' : '未开启');
+      item.classList.toggle('active', Boolean(active));
+    }
+
+    function renderList(id, source, makeMeta) {
+      const list = byId(id);
+      const rows = Array.isArray(source) ? source : [];
+      if (!rows.length) {
+        list.replaceChildren(textNode('li', '暂无记录', 'empty'));
+        return;
+      }
+      const children = rows.map(row => {
+        const item = document.createElement('li');
+        item.className = 'record';
+        const program = row.program || '程序名未读到';
+        item.append(textNode('span', program, 'record-title'));
+        item.append(textNode('span', joinParts(formatTime(row.time), row.pid == null ? '' : `PID ${row.pid}`,
+          makeMeta(row)), 'record-meta'));
+        return item;
+      });
+      list.replaceChildren(...children);
+    }
+
+    function renderSnapshot(snapshot) {
+      byId('updated').textContent = snapshot.updated_at ? `更新于 ${formatTime(snapshot.updated_at)}` : '';
+      byId('popup-count').textContent = formatNumber(snapshot.popup_count);
+      byId('audio-count').textContent = formatNumber(snapshot.audio_count);
+      byId('tcp-count').textContent = formatNumber(snapshot.connection_count);
+      setFlag('watch-state', '窗口监控', snapshot.watch_active);
+      setFlag('guard-state', '运行拦截', snapshot.guard_active);
+      setFlag('audio-state', '出声追踪', snapshot.audio_active);
+      renderList('popups', snapshot.popups, row => row.state);
+      renderList('audio', snapshot.audio, row => row.state);
+      renderList('connections', snapshot.connections, row => joinParts(networkAddress(row), row.state,
+        row.sent_total_bytes == null ? '' : `累计发送 ${formatNumber(row.sent_total_bytes)} B`,
+        row.received_total_bytes == null ? '' : `累计接收 ${formatNumber(row.received_total_bytes)} B`));
+    }
+
+    function showPair(message = '') {
+      state.paired = false;
+      state.session += 1;
+      clearTimeout(state.timer);
+      state.refresh = null;
+      closeLog();
+      byId('log-files').replaceChildren();
+      state.filesKey = null;
+      renderSnapshot({});
+      byId('pair-code').value = '';
+      byId('pair-message').textContent = message;
+      byId('dashboard').hidden = true;
+      byId('pair-screen').hidden = false;
+    }
+
+    function showDashboard() {
+      state.paired = true;
+      byId('pair-screen').hidden = true;
+      byId('dashboard').hidden = false;
+      setTab('monitor');
+    }
+
+    function expireSession(error) {
+      if (error.status !== 401) return false;
+      showPair('配对已过期，请重新连接。');
+      return true;
+    }
+
+    function setTab(name) {
+      state.tab = name;
+      byId('monitor-tab').setAttribute('aria-pressed', String(name === 'monitor'));
+      byId('logs-tab').setAttribute('aria-pressed', String(name === 'logs'));
+      byId('monitor-view').hidden = name !== 'monitor';
+      byId('logs-view').hidden = name !== 'logs';
+      refreshPanel();
+    }
+
+    function schedule() {
+      clearTimeout(state.timer);
+      if (state.paired && !document.hidden) state.timer = setTimeout(refreshPanel, 3000);
+    }
+
+    function refreshPanel() {
+      if (!state.paired || document.hidden || state.refresh) return;
+      clearTimeout(state.timer);
+      const session = state.session;
+      const tab = state.tab;
+      const refresh = (async () => {
+        try {
+          const snapshot = await request('/api/snapshot');
+          if (session !== state.session) return;
+          setStatus('已连接', true);
+          renderSnapshot(snapshot);
+          if (tab === 'logs' && state.tab === 'logs') await loadFiles(session);
+        } catch (error) {
+          if (session === state.session && !expireSession(error)) setStatus('连接中断，正在重试', false);
+        }
+      })();
+      state.refresh = refresh;
+      refresh.finally(() => {
+        if (state.refresh === refresh) {
+          state.refresh = null;
+          if (state.tab !== tab) refreshPanel();
+          else schedule();
+        }
+      });
+    }
+
+    async function loadFiles(session) {
+      try {
+        const response = await request('/api/logs');
+        if (session !== state.session || state.tab !== 'logs') return;
+        const files = Array.isArray(response.files) ? response.files : [];
+        const list = byId('log-files');
+        const selected = document.activeElement;
+        const selectedName = selected instanceof HTMLButtonElement ? selected.dataset.logName : null;
+        const message = byId('log-message');
+        message.textContent = files.length ? '' : '这里会显示电脑自动保存的日志文件。';
+        message.hidden = files.length > 0;
+        const filesKey = JSON.stringify(files);
+        if (filesKey === state.filesKey) return;
+        state.filesKey = filesKey;
+        const restoreFocus = selectedName && list.contains(selected);
+        const buttons = files.map(file => {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'file-button';
+          button.dataset.logName = file.name;
+          button.setAttribute('aria-pressed', String(file.name === state.log));
+          button.append(textNode('strong', file.name), textNode('span', joinParts(formatTime(file.modified_at),
+            file.size == null ? '' : `${formatNumber(file.size)} B`)));
+          button.addEventListener('click', () => openLog(file.name));
+          item.append(button);
+          return item;
+        });
+        list.replaceChildren(...buttons);
+        if (restoreFocus) {
+          const replacement = Array.from(list.querySelectorAll('button')).find(button => button.dataset.logName === selectedName);
+          if (replacement) replacement.focus({ preventScroll: true });
+        }
+      } catch (error) {
+        if (session !== state.session || expireSession(error)) return;
+        byId('log-message').textContent = '暂时无法读取日志列表。';
+        byId('log-message').hidden = false;
+      }
+    }
+
+    function closeLog() {
+      state.log = null;
+      byId('log-detail').hidden = true;
+      byId('log-entries').replaceChildren();
+      for (const button of document.querySelectorAll('.file-button')) button.setAttribute('aria-pressed', 'false');
+    }
+
+    function entryTitle(entry) {
+      const events = { popup: '弹窗', audio: '出声', tcp_peer: 'TCP 对端', tcp_sample: 'TCP 采样',
+        session_start: '开始记录', session_stop: '停止记录', sample_error: '读取失败' };
+      const program = entry.program || entry.executable || '';
+      return joinParts(formatTime(entry.time), events[entry.event], program,
+        entry.pid == null ? '' : `PID ${entry.pid}`, networkAddress(entry)) || '日志记录';
+    }
+
+    async function openLog(name) {
+      state.log = name;
+      const session = state.session;
+      byId('log-detail').hidden = false;
+      byId('log-title').textContent = name;
+      byId('detail-status').textContent = '正在读取日志…';
+      byId('log-entries').replaceChildren();
+      for (const button of document.querySelectorAll('.file-button')) {
+        button.setAttribute('aria-pressed', String(button.dataset.logName === name));
+      }
+      try {
+        const result = await request('/api/log?name=' + encodeURIComponent(name));
+        if (session !== state.session || state.log !== name) return;
+        const entries = Array.isArray(result.entries) ? result.entries : [];
+        byId('detail-status').textContent = entries.length ? '' : '该文件暂无可预览的记录。';
+        byId('log-entries').replaceChildren(...entries.map((entry, index) => {
+          const details = document.createElement('details');
+          details.className = 'entry';
+          details.open = index === 0;
+          details.append(textNode('summary', entryTitle(entry)), textNode('pre', JSON.stringify(entry, null, 2)));
+          return details;
+        }));
+      } catch (error) {
+        if (session !== state.session || state.log !== name || expireSession(error)) return;
+        byId('detail-status').textContent = '暂时无法预览这个日志。';
+      }
+    }
+
+    byId('pair-code').addEventListener('input', event => {
+      event.target.value = event.target.value.replace(/[^0-9]/g, '').slice(0, 8);
+    });
+    byId('pair-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = byId('pair-button');
+      const code = byId('pair-code').value;
+      if (!/^[0-9]{8}$/.test(code) || button.disabled) return;
+      button.disabled = true;
+      byId('pair-message').textContent = '正在配对…';
+      try {
+        await request('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }) });
+        byId('pair-code').value = '';
+        byId('pair-message').textContent = '';
+        showDashboard();
+      } catch (error) {
+        if (error.status === 429) byId('pair-message').textContent = '尝试次数较多，请稍后重试。';
+        else if ([400, 401, 403].includes(error.status)) byId('pair-message').textContent = '配对码有误或已过期，请核对电脑上显示的号码。';
+        else byId('pair-message').textContent = '无法连接电脑。请确认 Windows 工具已开启手机查看。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+    byId('monitor-tab').addEventListener('click', () => setTab('monitor'));
+    byId('logs-tab').addEventListener('click', () => setTab('logs'));
+    byId('refresh').addEventListener('click', refreshPanel);
+    byId('close-log').addEventListener('click', closeLog);
+    byId('logout').addEventListener('click', async () => {
+      byId('logout').disabled = true;
+      try {
+        await request('/api/logout', { method: 'POST' });
+        showPair();
+      } catch (error) {
+        if (!expireSession(error)) setStatus('暂时无法退出，请重试', false);
+      } finally {
+        byId('logout').disabled = false;
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearTimeout(state.timer);
+      else refreshPanel();
+    });
+    request('/api/snapshot').then(snapshot => {
+      showDashboard();
+      renderSnapshot(snapshot);
+      setStatus('已连接', true);
+    }).catch(error => {
+      if (error.status !== 401) byId('pair-message').textContent = '暂时无法读取电脑状态。';
+    });
+  </script>
+</body>
+</html>

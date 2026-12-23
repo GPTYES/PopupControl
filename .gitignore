@@ -1,0 +1,33 @@
+# 本机记录、通信配置、导出文件和备份
+data/
+config.txt
+receiver.py
+*.jsonl
+*.log
+*.bak
+*.pfx
+*.pem
+*.key
+*.p12
+.env
+.env.*
+*.tmp
+
+# 从源码生成的入口、测试快照和本地构建
+src/PopupControl.pyw
+src/receiver_privacy_edition.py
+src/*_preview.png
+src/inbox_*.png
+build/
+dist/
+*.spec
+*.exe
+*.zip
+_internal/
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
